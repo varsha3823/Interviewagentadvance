@@ -1,0 +1,390 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Interview Agent - Screenshot UI</title>
+    <style>
+      :root{
+        --bg:#f3f6f9;
+        --card:#ffffff;
+        --accent:#2b6cb0;
+        --muted:#6b7280;
+      }
+      body{margin:0;background:var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;color:#111}
+      .page{max-width:1220px;margin:28px auto;padding:16px}
+      header{display:flex;align-items:center;justify-content:space-between;padding:12px 8px}
+      h1{margin:0;font-size:22px}
+      .layout{display:grid;grid-template-columns:1fr 380px;gap:20px}
+      .card{background:var(--card);border-radius:10px;padding:18px;box-shadow:0 6px 18px rgba(20,20,40,0.06);border:1px solid rgba(15,23,42,0.04)}
+      .controls .row{display:flex;align-items:center;gap:12px}
+      label{font-size:14px;color:var(--muted)}
+      input[type="number"]{width:80px;padding:6px;border:1px solid #e5e7eb;border-radius:6px}
+      .checkbox{display:flex;align-items:center;gap:8px;font-size:14px}
+      .chat{min-height:200px;max-height:420px;overflow:auto;padding:12px;border-radius:8px;background:#fafbfe}
+      .bubble{padding:10px;border-radius:10px;margin:10px 0;max-width:78%}
+      .bot{background:#eaf6ff;border-left:4px solid #cfeefe}
+      .user{background:#fff;border-left:4px solid #e6eef4;margin-left:auto;box-shadow:0 1px 0 rgba(12,15,20,0.02)}
+      .bot .meta{font-weight:600;color:#0f172a;margin-bottom:8px}
+      .score{background:#e6f9ef;padding:10px;border-radius:8px;margin-top:12px;color:#065f46;font-weight:600}
+      textarea{width:100%;min-height:120px;padding:12px;border-radius:8px;border:1px solid #e6eef4;font-size:14px}
+      .btn{padding:10px 14px;border-radius:8px;border:none;cursor:pointer}
+      .btn-primary{background:var(--accent);color:white}
+      .btn-green{background:#16a34a;color:white}
+      .btn-red{background:#ef4444;color:white}
+      .btn-muted{background:#f3f4f6}
+      .mcq-buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+      .mcq-buttons button{padding:8px 12px;border-radius:8px;border:1px solid #e5e7eb;background:white;cursor:pointer}
+      .right-panel .question-title{font-weight:700;margin-bottom:6px}
+      .small{font-size:13px;color:var(--muted)}
+      .footer-note{font-size:12px;color:#94a3b8;margin-top:8px}
+      @media(max-width:1000px){ .layout{grid-template-columns:1fr} .right-panel{order:2} }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <h1>Interview Agent – Full</h1>
+        <div class="small">Candidate &nbsp; • &nbsp; <strong id="candidateToken">not-logged</strong></div>
+      </header>
+
+      <div class="layout">
+        <!-- left column -->
+        <div>
+          <div class="card controls">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <strong>Controls</strong>
+              <button class="btn btn-muted" id="addQuestionBtn">Add new question</button>
+            </div>
+            <div class="row" style="align-items:center">
+              <label>Per-question seconds:</label>
+              <input type="number" id="secondsInput" value="90" min="10" />
+              <div class="checkbox"><input type="checkbox" id="useVoice" /> <label for="useVoice">Use voice input</label></div>
+              <div class="checkbox"><input type="checkbox" id="useTTS" checked/> <label for="useTTS">Text-to-speech</label></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:18px">
+            <strong>Interview Chat</strong>
+            <div class="chat" id="chatArea">
+              <!-- chat bubbles go here -->
+            </div>
+
+            <div style="margin-top:12px">
+              <div class="small">Timer: <span id="timerDisplay">90s</span></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:18px">
+            <strong>Resume (upload .txt or .pdf)</strong><br/><br/>
+            <input type="file" id="resumeInput" />
+            <div class="footer-note">Upload resume to get a basic keyword match score.</div>
+          </div>
+        </div>
+
+        <!-- right column -->
+        <div class="right-panel">
+          <div class="card">
+            <div class="question-title small">Current Question:</div>
+            <div id="currentQuestionTitle" style="font-weight:700;margin-bottom:6px">Loading ...</div>
+            <div class="small">Timer: <span id="perQ">90s</span></div>
+            <div style="margin-top:12px">
+              <textarea id="answerInput" placeholder="Type or use voice"></textarea>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="btn btn-primary" id="submitBtn">Submit Answer</button>
+                <button class="btn btn-muted" id="clearBtn">Clear</button>
+                <button class="btn btn-green" id="startVoiceBtn">Start Voice</button>
+                <button class="btn btn-red" id="stopVoiceBtn">Stop Voice</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:18px">
+            <strong>MCQ Round</strong>
+            <div class="mcq-buttons" id="mcqArea"></div>
+          </div>
+
+          <div class="card" style="margin-top:18px">
+            <strong>Dashboard & Summary</strong>
+            <div style="margin-top:10px">
+              <button class="btn btn-muted" id="generateSummary">Generate Summary</button>
+            </div>
+            <canvas id="summaryChart" width="320" height="150" style="margin-top:12px"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- React & Chart.js from CDN (we use plain JS but load React for future extension) -->
+    <script src="https://unpkg.com/chart.js"></script>
+    <script>
+      // Frontend logic (vanilla JS + fetch)
+      const state = {
+        questions: [],
+        mcqs: [],
+        idx: 0,
+        timer: 0,
+        token: localStorage.getItem('token') || null,
+        interviews: []
+      };
+
+      // Elements
+      const chatArea = document.getElementById('chatArea');
+      const currentQuestionTitle = document.getElementById('currentQuestionTitle');
+      const perQ = document.getElementById('perQ');
+      const secondsInput = document.getElementById('secondsInput');
+      const answerInput = document.getElementById('answerInput');
+      const submitBtn = document.getElementById('submitBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const mcqArea = document.getElementById('mcqArea');
+      const timerDisplay = document.getElementById('timerDisplay');
+      const candidateToken = document.getElementById('candidateToken');
+      const resumeInput = document.getElementById('resumeInput');
+      const startVoiceBtn = document.getElementById('startVoiceBtn');
+      const stopVoiceBtn = document.getElementById('stopVoiceBtn');
+      const useVoiceCheckbox = document.getElementById('useVoice');
+      const useTTSCheckbox = document.getElementById('useTTS');
+      const generateSummaryBtn = document.getElementById('generateSummary');
+      const summaryChartCtx = document.getElementById('summaryChart').getContext('2d');
+
+      // initialize
+      candidateToken.textContent = state.token ? state.token : 'not-logged';
+      perQ.textContent = secondsInput.value + 's';
+      timerDisplay.textContent = secondsInput.value + 's';
+      let countdownInterval = null;
+
+      async function loadData(){
+        try {
+          const qres = await fetch('http://localhost:3000/api/questions');
+          const qjson = await qres.json();
+          state.questions = qjson.questions || [];
+          const mres = await fetch('http://localhost:3000/api/mcqs');
+          const mjson = await mres.json();
+          state.mcqs = mjson.mcqs || [];
+          renderQuestion();
+          renderMCQs();
+        } catch(e){
+          console.error('Load failed', e);
+          currentQuestionTitle.textContent = 'Failed to load. Is server running?';
+        }
+      }
+
+      function renderQuestion(){
+        const q = state.questions[state.idx];
+        if (!q) {
+          currentQuestionTitle.textContent = 'No more questions';
+          return;
+        }
+        currentQuestionTitle.textContent = q.title;
+      }
+
+      function renderMCQs(){
+        mcqArea.innerHTML = '';
+        state.mcqs.forEach((m, mi) => {
+          const qdiv = document.createElement('div');
+          const qTitle = document.createElement('div');
+          qTitle.textContent = m.question;
+          qTitle.style.fontWeight = '600';
+          qdiv.appendChild(qTitle);
+          m.options.forEach((opt, oi) => {
+            const btn = document.createElement('button');
+            btn.textContent = opt;
+            btn.onclick = () => submitMCQ(m.id, oi);
+            qdiv.appendChild(btn);
+          });
+          mcqArea.appendChild(qdiv);
+        });
+      }
+
+      function appendBot(text){
+        const el = document.createElement('div');
+        el.className = 'bubble bot';
+        el.innerHTML = '<div class="meta">Interview Agent</div><div>'+text+'</div>';
+        chatArea.appendChild(el);
+        chatArea.scrollTop = chatArea.scrollHeight;
+      }
+      function appendUser(text){
+        const el = document.createElement('div');
+        el.className = 'bubble user';
+        el.innerHTML = '<div>'+text+'</div>';
+        chatArea.appendChild(el);
+        chatArea.scrollTop = chatArea.scrollHeight;
+      }
+
+      submitBtn.onclick = async () => {
+        const q = state.questions[state.idx];
+        if (!q) return alert('No question open');
+        const ans = answerInput.value.trim();
+        if (!ans) return alert('Enter answer or use voice');
+        appendUser(ans);
+        appendBot('Evaluating...');
+        const payload = { questionId: q.id, answer: ans, token: state.token };
+        try {
+          const res = await fetch('http://localhost:3000/api/evaluate', {
+            method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+          });
+          const json = await res.json();
+          // remove last 'Evaluating...' bot bubble
+          const last = chatArea.querySelectorAll('.bot');
+          if (last.length) last[last.length-1].remove();
+          appendBot('Score: ' + (json.score||0) + ' — ' + (json.feedback||''));
+          state.idx = Math.min(state.questions.length-1, state.idx + 1);
+          answerInput.value = '';
+          renderQuestion();
+          fetchInterviews();
+        } catch(e){
+          console.error(e);
+          alert('Evaluation failed');
+        }
+      };
+
+      clearBtn.onclick = ()=> answerInput.value = '';
+
+      async function submitMCQ(questionId, choiceIndex){
+        try {
+          appendUser('MCQ Answer: ' + choiceIndex);
+          appendBot('Evaluating...');
+          const res = await fetch('http://localhost:3000/api/evaluate', {
+            method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ questionId, answer: choiceIndex, token: state.token })
+          });
+          const json = await res.json();
+          const last = chatArea.querySelectorAll('.bot');
+          if (last.length) last[last.length-1].remove();
+          appendBot('Score: ' + (json.score||0) + ' — ' + (json.feedback||''));
+          fetchInterviews();
+        } catch(e){ console.error(e); alert('MCQ failed'); }
+      }
+
+      // resume upload
+      resumeInput.onchange = async (ev) => {
+        const file = ev.target.files[0];
+        if (!file) return;
+        const fd = new FormData();
+        fd.append('resume', file);
+        try {
+          const res = await fetch('http://localhost:3000/api/uploadResume', { method:'POST', body: fd });
+          const json = await res.json();
+          alert('Resume parsed. Score: ' + json.score + '\\nMatches: ' + (json.matches || []).join(', '));
+        } catch(e){ console.error(e); alert('Upload failed'); }
+      };
+
+      // interviews fetch for summary
+      async function fetchInterviews(){
+        try {
+          const res = await fetch('http://localhost:3000/api/interviews');
+          const json = await res.json();
+          state.interviews = json.interviews || [];
+        } catch(e){ console.error(e); }
+      }
+
+      // summary chart
+      generateSummaryBtn.onclick = async () => {
+        await fetchInterviews();
+        const byQ = {};
+        state.interviews.forEach(it => {
+          byQ[it.questionId] = byQ[it.questionId] || [];
+          byQ[it.questionId].push(it.result.score || 0);
+        });
+        const labels = Object.keys(byQ).map(k => 'Q' + k);
+        const data = labels.map(l => {
+          const id = parseInt(l.slice(1));
+          const arr = byQ[id] || [];
+          const avg = arr.length ? Math.round(arr.reduce((a,b)=>a+b,0)/arr.length) : 0;
+          return avg;
+        });
+        if (window._summaryChart) window._summaryChart.destroy();
+        window._summaryChart = new Chart(summaryChartCtx, {
+          type: 'bar', data: { labels, datasets: [{ label: 'Avg Score', data }] }
+        });
+      };
+
+      // Timer logic (per-question)
+      function startTimer(){
+        clearInterval(countdownInterval);
+        state.timer = parseInt(secondsInput.value || 90);
+        timerDisplay.textContent = state.timer + 's';
+        countdownInterval = setInterval(()=>{
+          state.timer--;
+          timerDisplay.textContent = state.timer + 's';
+          if (state.timer <= 0){
+            clearInterval(countdownInterval);
+            // auto submit if answer has text
+            const q = state.questions[state.idx];
+            const ans = answerInput.value.trim();
+            if (ans && q) submitBtn.onclick();
+          }
+        }, 1000);
+      }
+
+      secondsInput.onchange = ()=> { perQ.textContent = secondsInput.value + 's'; timerDisplay.textContent = secondsInput.value + 's'; };
+
+      // Basic Voice recognition using Web Speech API
+      let recognition = null;
+      function setupSpeech(){
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          console.warn('SpeechRecognition not supported');
+          return;
+        }
+        recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        recognition.onresult = (ev) => {
+          const text = ev.results[0][0].transcript;
+          answerInput.value = text;
+        };
+        recognition.onerror = (e) => console.error('SR error', e);
+      }
+      setupSpeech();
+
+      startVoiceBtn.onclick = () => { if (!recognition) return alert('Speech API not supported in this browser'); recognition.start(); };
+      stopVoiceBtn.onclick = () => { if (recognition) recognition.stop(); };
+
+      // text-to-speech for reading question
+      function speakText(t){
+        if (!useTTSCheckbox.checked) return;
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(t);
+        u.rate = 1;
+        window.speechSynthesis.speak(u);
+      }
+
+      // When clicking "Start Question Timer & Read" (we will reuse startTimer when read button clicked)
+      // For simplicity add double-click on question area
+      document.getElementById('currentQuestionTitle').ondblclick = () => {
+        startTimer();
+        const q = state.questions[state.idx];
+        if (q) speakText(q.title);
+      };
+
+      // initial load
+      loadData();
+      fetchInterviews();
+
+      // helper: expose login convenience (auto create token)
+      // clicking candidateToken will create a session token (for quick demo)
+      candidateToken.onclick = async () => {
+        const name = prompt('Enter candidate name:','Candidate');
+        if (!name) return;
+        const res = await fetch('http://localhost:3000/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+        const j = await res.json();
+        state.token = j.token;
+        localStorage.setItem('token', j.token);
+        candidateToken.textContent = j.token;
+        alert('Logged in as candidate. Token saved.');
+      };
+
+      // add new question button (admin shortcut)
+      document.getElementById('addQuestionBtn').onclick = async () => {
+        const title = prompt('Question title?','New question example');
+        if (!title) return;
+        const token = prompt('Admin token (enter "admin-token" for demo)','admin-token');
+        const payload = { type:'open', title, description:'added via UI', expectedKeywords:['example'] };
+        await fetch('http://localhost:3000/api/admin/question',{method:'POST',headers:{'Content-Type':'application/json','token': token},body:JSON.stringify(payload)});
+        await loadData();
+        alert('Question added (if token was admin-token)');
+      };
+    </script>
+  </body>
+</html>
